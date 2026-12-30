@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080611">
+  <title>Blooming Love — Jardim de Lírios</title>
+  <style>
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070510
+    }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block
+    }
+
+    .shade {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, transparent 25%, rgba(4, 2, 12, .3) 76%, rgba(3, 2, 8, .8)), linear-gradient(0deg, rgba(4, 2, 9, .55), transparent 40%)
+    }
+
+    .ui {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(25px, 5vh, 58px) 20px 25px;
+      text-align: center;
+      pointer-events: none
+    }
+
+    .kicker {
+      font: 10px system-ui, sans-serif;
+      letter-spacing: .42em;
+      text-transform: uppercase;
+      color: #d6b8f2b8;
+      margin: 0 0 12px
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: clamp(30px, 5vw, 62px);
+      letter-spacing: .04em;
+      color: #f8eafa;
+      text-shadow: 0 0 22px #d76dbb88, 0 0 65px #9d4eaa88;
+      margin: 0
+    }
+
+    .sub {
+      font: 10px system-ui, sans-serif;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: #e5d4efb5;
+      margin-top: 12px
+    }
+
+    .quote {
+      font-size: clamp(13px, 1.5vw, 17px);
+      font-style: italic;
+      color: #f1e2f0e0;
+      text-shadow: 0 2px 12px #120817
+    }
+
+    .loading {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      background: #080611;
+      display: grid;
+      place-items: center;
+      transition: opacity 1.5s, visibility 1.5s
+    }
+
+    .loading.hide {
+      opacity: 0;
+      visibility: hidden
+    }
+
+    .loader {
+      text-align: center;
+      color: #dfc6f0;
+      font: 10px system-ui;
+      letter-spacing: .3em;
+      text-transform: uppercase
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #b98cff55;
+      border-top-color: #f1c4e9;
+      border-radius: 50%;
+      animation: spin 1.4s linear infinite;
+      margin: 0 auto 18px
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    @media(max-width:600px) {
+      .ui {
+        padding-top: 32px
+      }
+
+      .kicker {
+        letter-spacing: .25em
+      }
+
+      .sub {
+        letter-spacing: .16em
+      }
+    }
+  </style>
+  <script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+
+<body>
+  <canvas id="scene"></canvas>
+  <div class="shade"></div>
+  <div class="ui">
+    <header>
+      <p class="kicker">Em meu coração,voce é meu mundo. </p>
+      <h1>Eu te amo</h1>
+      <div class="sub">I LOVE YOU · em cada pétala</div>
+    </header>
+    <footer class="quote">“Entre estrelas e lírios, cada pétala floresce com um I love you.”</footer>
+  </div>
+  <div class="loading" id="loading">
+    <div class="loader">
+      <div class="spinner"></div>abrindo nosso jardim...
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    const OPT = {
+      lilies: 126, grass: 1900, stars: 950, fireflies: 3,
+      bloom: 0.78, wind: 0.72, speed: 0.48
+    };
+    const canvas = document.querySelector("#scene");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x080611);
+    scene.fog = new THREE.FogExp2(0x10091b, 0.022);
+    const camera = new THREE.PerspectiveCamera(43, innerWidth / innerHeight, .1, 140);
+    camera.position.set(0, 5.8, 18.2);
+    camera.lookAt(0, 2.8, -1);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), OPT.bloom, .72, .16);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    const garden = { flowers: [], leaves: [], trees: [], flies: [], stars: null, grass: null };
+    const clock = new THREE.Clock();
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const smooth = (a, b, x) => { let t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
+
+    function lights() {
+      scene.add(new THREE.HemisphereLight(0xb9a2db, 0x10150f, 1.15));
+      const moonLight = new THREE.DirectionalLight(0xd9c5ff, 2.35);
+      moonLight.position.set(-8, 15, 7); moonLight.castShadow = true;
+      moonLight.shadow.mapSize.set(1024, 1024); scene.add(moonLight);
+      const pink = new THREE.PointLight(0xd65bb9, 72, 30, 2);
+      pink.position.set(0, 5, -2); scene.add(pink);
+      const purple = new THREE.PointLight(0x8555d8, 54, 25, 2);
+      purple.position.set(-8, 3, 1); scene.add(purple);
+      const cool = new THREE.PointLight(0x7488b9, 28, 24, 2);
+      cool.position.set(9, 5, -8); scene.add(cool);
+    }
+
+    function ground() {
+      const g = new THREE.PlaneGeometry(70, 60, 70, 60);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        p.setZ(i, Math.sin(p.getX(i) * .2) * .11 + Math.cos(p.getY(i) * .24) * .08 + rand(-.025, .025));
+      }
+      g.computeVertexNormals();
+      const m = new THREE.MeshStandardMaterial({ color: 0x111a17, roughness: 1 });
+      const floor = new THREE.Mesh(g, m); floor.rotation.x = -Math.PI / 2; floor.position.y = -.2; floor.receiveShadow = true; scene.add(floor);
+      const moss = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x17231c, roughness: 1 }));
+      moss.rotation.x = -Math.PI / 2; moss.position.y = -.17; moss.scale.set(1.5, 1, .7); scene.add(moss);
+    }
+
+    function makeGrass() {
+      const geo = new THREE.BufferGeometry(), v = [], idx = [], col = [];
+      for (let i = 0; i < OPT.grass; i++) {
+        const x = rand(-18, 18), z = rand(-13, 9), h = rand(.2, .85), w = rand(.018, .05), lean = rand(-.25, .25), b = v.length / 3;
+        v.push(x - w, -.13, z, x + w, -.13, z, x + lean, h - .13, z + rand(-.12, .12));
+        idx.push(b, b + 1, b + 2);
+        let k = rand(.7, 1.1); for (let j = 0; j < 3; j++)col.push(.11 * k, .22 * k, .15 * k);
+      }
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+      geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }));
+      scene.add(mesh); garden.grass = mesh;
+    }
+
+    function branch(a, b, r, mat) {
+      const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * .55, r, len, 7), mat);
+      mesh.position.copy(a).add(b).multiplyScalar(.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      mesh.castShadow = true; scene.add(mesh); return mesh;
+    }
+    function forest() {
+      const bark = new THREE.MeshStandardMaterial({ color: 0x17131e, roughness: 1 });
+      const positions = [[-15, -9, 12], [-11, -15, 9], [14, -10, 12], [18, -3, 11], [-19, -2, 12], [7, -17, 10], [-5, -20, 13]];
+      for (const [x, z, h] of positions) {
+        const group = new THREE.Group(); group.position.set(x, 0, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .42, h, 9), bark);
+        trunk.position.y = h / 2; trunk.castShadow = true; group.add(trunk);
+        for (let i = 0; i < 7; i++) {
+          const y = h * rand(.55, .92), a = i / 7 * Math.PI * 2 + rand(-.3, .3), len = rand(2.8, 5.5);
+          const s = new THREE.Vector3(0, y, 0), e = new THREE.Vector3(Math.cos(a) * len, y + rand(.2, 1.5), Math.sin(a) * len);
+          group.add(branch(s, e, rand(.065, .12), bark));
+        }
+        scene.add(group); garden.trees.push({ group, phase: rand(0, 6.28) });
+      }
+    }
+
+    function petalGeometry(length, width, curl) {
+      const rows = 24, cols = 16, v = [], uv = [], idx = [];
+      for (let i = 0; i <= rows; i++) {
+        const t = i / rows;
+        const taper = Math.pow(Math.sin(Math.PI * (t * .86 + .04)), .55);
+        const half = width * taper * (.45 + .55 * t);
+        for (let j = 0; j <= cols; j++) {
+          const u = j / cols * 2 - 1, x = u * half;
+          const z = curl * t * t + .12 * u * u * t - .12 * (1 - u * u) * Math.sin(Math.PI * t);
+          v.push(x, t * length, z); uv.push(j / cols, t);
+        }
+      }
+      for (let i = 0; i < rows; i++)for (let j = 0; j < cols; j++) {
+        const a = i * (cols + 1) + j, b = a + cols + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+
+    /* As palavras são desenhadas em linhas verticais sobre a superfície de cada pétala.
+       A textura acompanha a geometria e mantém a silhueta natural da flor. */
+    function petalTexture() {
+      const c = document.createElement("canvas"); c.width = 512; c.height = 1024;
+      const x = c.getContext("2d");
+      const grad = x.createLinearGradient(0, 0, 0, 1024);
+      grad.addColorStop(0, "#f7c9e3"); grad.addColorStop(.35, "#efa6d0");
+      grad.addColorStop(.72, "#df83bd"); grad.addColorStop(1, "#f2b8d8");
+      x.fillStyle = grad; x.fillRect(0, 0, 512, 1024);
+      x.save(); x.globalAlpha = .22;
+      for (let i = 0; i < 13; i++) {
+        const xx = 256 + (i - 6) * 22;
+        x.strokeStyle = i === 6 ? "#fff4fb" : "#b95c99"; x.lineWidth = i === 6 ? 3 : 1;
+        x.beginPath(); x.moveTo(256, 0); x.quadraticCurveTo(xx, 500, 256 + (i - 6) * 5, 1024); x.stroke();
+      }
+      x.restore();
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = "bold 24px Georgia";
+      x.fillStyle = "rgba(112,42,91,.62)";
+      x.shadowColor = "rgba(255,240,250,.55)"; x.shadowBlur = 3;
+      for (let y = 54; y < 1024; y += 76) {
+        x.save(); x.translate(256, y); x.rotate(-Math.PI / 2);
+        x.fillText("I LOVE YOU  ·  I LOVE YOU", 0, 0, 440);
+        x.restore();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+      return t;
+    }
+    const petalMap = petalTexture();
+    const petalMat = new THREE.MeshPhysicalMaterial({
+      map: petalMap, color: 0xffffff, roughness: .3, metalness: 0,
+      sheen: 1, sheenColor: new THREE.Color(0xffd7ee), sheenRoughness: .4,
+      clearcoat: .35, clearcoatRoughness: .24, side: THREE.DoubleSide
+    });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x386044, roughness: .75 });
+    const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x3d704c, roughness: .46, clearcoat: .2, side: THREE.DoubleSide });
+
+    function leafGeo(len, w) {
+      const v = [], idx = [], rows = 16, cols = 8;
+      for (let i = 0; i <= rows; i++) {
+        const t = i / rows, half = Math.sin(Math.PI * t) * w / 2;
+        for (let j = 0; j <= cols; j++) {
+          const u = j / cols * 2 - 1; v.push(u * half, t * len, .1 * Math.sin(Math.PI * t) + .04 * u * u);
+        }
+      }
+      for (let i = 0; i < rows; i++)for (let j = 0; j < cols; j++) {
+        const a = i * (cols + 1) + j, b = a + cols + 1; idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+
+    function createLily(x, z, height, index) {
+      const root = new THREE.Group(); root.position.set(x, -.13, z);
+      const bend = rand(-.22, .22), curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(bend * .2, height * .28, 0),
+        new THREE.Vector3(bend * .65, height * .68, .06),
+        new THREE.Vector3(bend, height, 0)
+      ]);
+      const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .038, 8, false), stemMat);
+      root.add(stem);
+      const leaves = [];
+      const leafCount = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < leafCount; i++) {
+        const at = curve.getPoint(.18 + i * .14);
+        const l = new THREE.Mesh(leafGeo(rand(.75, 1.18), rand(.2, .34)), leafMat);
+        l.position.copy(at); l.rotation.y = rand(0, 6.28); l.rotation.z = rand(-1.1, 1.1);
+        root.add(l); leaves.push({ mesh: l, base: l.rotation.z, phase: rand(0, 6.28) });
+      }
+      const head = new THREE.Group();
+      for (let i = 0; i < 6; i++) {
+        const angle = i * Math.PI / 3;
+        const pivot = new THREE.Group(); pivot.rotation.y = angle;
+        const g = petalGeometry(rand(1.02, 1.2), rand(.43, .52), rand(.17, .25));
+        const petal = new THREE.Mesh(g, petalMat); petal.castShadow = true; petal.receiveShadow = true;
+        pivot.add(petal); head.add(pivot);
+        const veinMat = new THREE.MeshBasicMaterial({ color: 0xffe0ef, transparent: true, opacity: .27 });
+        const pts = []; for (let j = 0; j <= 12; j++) { let t = j / 12; pts.push(new THREE.Vector3(0, t * 1.02, .025 + .2 * t * t)); }
+        const vein = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, .006, 4, false), veinMat);
+        pivot.add(vein);
+      }
+      const center = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0xd8a54e, roughness: .55 }));
+      head.add(center);
+      const filamentMat = new THREE.MeshStandardMaterial({ color: 0xf0d5a0 });
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3, dir = new THREE.Vector3(Math.cos(a) * .38, .55, Math.sin(a) * .38).normalize();
+        const end = dir.clone().multiplyScalar(rand(.48, .62));
+        const path = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, .04, 0), new THREE.Vector3(dir.x * .2, .3, dir.z * .2), end);
+        head.add(new THREE.Mesh(new THREE.TubeGeometry(path, 8, .012, 5, false), filamentMat));
+        const anther = new THREE.Mesh(new THREE.CapsuleGeometry(.025, .1, 3, 6), new THREE.MeshStandardMaterial({ color: 0xe8b64d }));
+        anther.position.copy(end); anther.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); head.add(anther);
+      }
+      const top = curve.getPoint(1); head.position.copy(top);
+      head.rotation.x = rand(-.2, .2); head.rotation.z = rand(-.2, .2); root.add(head);
+      scene.add(root);
+      const start = ((x + 10.5) / 21) * 7.5;
+      root.scale.setScalar(.001);
+      garden.flowers.push({ root, head, leaves, phase: rand(0, 6.28), flex: rand(.02, .055), start, bend });
+    }
+
+    function lilies() {
+      /* Faixas sobrepostas: flores próximas, densas e com profundidade. */
+      for (let i = 0; i < OPT.lilies; i++) {
+        const row = i % 3;
+        const x = rand(-10.5, 10.5);
+        const z = rand(-7.5, 5.8) + row * .22;
+        const h = rand(1.75, 3.65) * (z > 3 ? .83 : 1);
+        createLily(x, z, h, i);
+      }
+      garden.flowers.sort((a, b) => a.start - b.start);
+    }
+
+    function moonAndSky() {
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(1.22, 40, 32), new THREE.MeshBasicMaterial({ color: 0xe7dcff }));
+      moon.position.set(8, 11, -25); scene.add(moon);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap(), color: 0xb99aff, transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.position.copy(moon.position); halo.scale.set(9, 9, 1); scene.add(halo);
+      const positions = new Float32Array(OPT.stars * 3), sizes = new Float32Array(OPT.stars), phases = new Float32Array(OPT.stars);
+      for (let i = 0; i < OPT.stars; i++) {
+        positions[i * 3] = rand(-45, 45); positions[i * 3 + 1] = rand(5, 28); positions[i * 3 + 2] = rand(-42, -18);
+        sizes[i] = rand(.025, .085); phases[i] = rand(0, 6.28);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color: 0xf2e8ff, size: .065, transparent: true, opacity: .9, sizeAttenuation: true });
+      const stars = new THREE.Points(geo, mat); scene.add(stars); garden.stars = { stars, phases };
+    }
+
+    function glowMap() {
+      const s = 64, d = new Uint8Array(s * s * 4);
+      for (let y = 0; y < s; y++)for (let x = 0; x < s; x++) {
+        const r = Math.hypot((x - s / 2) / (s / 2), (y - s / 2) / (s / 2));
+        const a = Math.pow(Math.max(0, 1 - r), 2.5), i = (y * s + x) * 4;
+        d[i] = 255; d[i + 1] = 190; d[i + 2] = 235; d[i + 3] = a * 255;
+      }
+      const t = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); t.needsUpdate = true; return t;
+    }
+    const fireflyTexture = glowMap();
+    function fireflies() {
+      for (let i = 0; i < OPT.fireflies; i++) {
+        const mat = new THREE.SpriteMaterial({ map: fireflyTexture, color: 0xffd8f3, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
+        const sprite = new THREE.Sprite(mat); sprite.position.set(rand(-5, 5), rand(1, 4), rand(-4, 4)); sprite.scale.set(.35, .35, 1); scene.add(sprite);
+        garden.flies.push({ sprite, origin: sprite.position.clone(), phase: rand(0, 6.28), speed: rand(.28, .48), radius: rand(1.2, 2.5) });
+      }
+    }
+    function atmosphere() {
+      const tex = glowMap();
+      const mat = new THREE.SpriteMaterial({ map: tex, color: 0x9870c8, transparent: true, opacity: .045, depthWrite: false, blending: THREE.AdditiveBlending });
+      for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(mat); s.position.set(rand(-12, 12), rand(.3, 1.3), rand(-8, 5)); s.scale.set(rand(5, 10), rand(1.5, 2.5), 1); scene.add(s); }
+    }
+
+    function buildGarden() {
+      lights(); ground(); makeGrass(); forest(); moonAndSky(); atmosphere(); lilies(); fireflies();
+    }
+
+    function update(time, dt) {
+      const breeze = Math.sin(time * OPT.speed) * OPT.wind;
+      const gust = Math.sin(time * .21) * .32;
+      for (const f of garden.flowers) {
+        const progress = smooth(f.start, f.start + 2.6, time);
+        const scale = .001 + progress * .999;
+        f.root.scale.setScalar(scale);
+        const sway = Math.sin(time * .85 + f.phase) * f.flex;
+        f.root.rotation.z = f.bend * .12 + breeze * sway + gust * f.flex;
+        f.root.rotation.x = Math.cos(time * .62 + f.phase) * f.flex * .35;
+        f.head.rotation.z = Math.sin(time * 1.05 + f.phase) * .025;
+        for (const l of f.leaves) {
+          l.mesh.rotation.z = l.base + Math.sin(time * .95 + l.phase) * .045 * breeze;
+          l.mesh.rotation.x = Math.cos(time * .8 + l.phase) * .025;
+        }
+      }
+      for (const tree of garden.trees) tree.group.rotation.z = Math.sin(time * .3 + tree.phase) * .009;
+      for (const fly of garden.flies) {
+        const t = time * fly.speed + fly.phase;
+        fly.sprite.position.set(
+          fly.origin.x + Math.sin(t) * fly.radius,
+          fly.origin.y + Math.sin(t * 1.6) * .65,
+          fly.origin.z + Math.cos(t * .8) * fly.radius
+        );
+        fly.sprite.material.opacity = .45 + .45 * (Math.sin(t * 2) + 1) / 2;
+      }
+      camera.position.x = Math.sin(time * .075) * .13;
+      camera.position.y = 5.8 + Math.sin(time * .12) * .07;
+      camera.lookAt(0, 2.8, -1);
+      if (garden.stars) garden.stars.stars.material.opacity = .68 + .25 * Math.sin(time * 1.4);
+    }
+
+    function makeOriginalAmbient() {
+      /* Música original ambiente, criada por síntese; não reproduz Love Story. */
+      let started = false, ctx = null, master = null;
+      function start() {
+        if (started) return; started = true;
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        ctx = new AudioContext();
+        master = ctx.createGain(); master.gain.value = .0001; master.connect(ctx.destination);
+        master.gain.setTargetAtTime(.055, ctx.currentTime, 2.5);
+        const notes = [261.63, 329.63, 392, 493.88, 392, 329.63, 293.66, 349.23];
+        let index = 0;
+        function note() {
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+          osc.type = "sine"; osc.frequency.value = notes[index % notes.length];
+          filter.type = "lowpass"; filter.frequency.value = 900;
+          gain.gain.setValueAtTime(.0001, now);
+          gain.gain.exponentialRampToValueAtTime(.16, now + .8);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + 4.4);
+          osc.connect(filter); filter.connect(gain); gain.connect(master);
+          osc.start(now); osc.stop(now + 4.5);
+          index++;
+          setTimeout(note, 2100);
+        }
+        note();
+      }
+      window.addEventListener("pointerdown", start, { once: true });
+      window.addEventListener("keydown", start, { once: true });
+    }
+    makeOriginalAmbient();
+
+    function resize() {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+      bloom.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+    }
+    window.addEventListener("resize", resize, { passive: true });
+
+    async function init() {
+      buildGarden();
+      renderer.compile(scene, camera);
+      await new Promise(r => setTimeout(r, 850));
+      document.querySelector("#loading").classList.add("hide");
+      clock.start();
+      function frame() {
+        requestAnimationFrame(frame);
+        const dt = Math.min(clock.getDelta(), .04);
+        update(clock.elapsedTime, dt);
+        composer.render();
+      }
+      frame();
+    }
+    init().catch(err => {
+      console.error("Erro ao iniciar o jardim:", err);
+      document.querySelector(".loader").textContent = "Não foi possível carregar. Verifique a conexão.";
+    });
+  </script>
+</body>
+
+</html>
